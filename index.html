@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>烟迹 · 灵境吸烟记录仪</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(ellipse at 30% 40%, #1b212e, #090c14);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            padding: 1.2rem;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 漂浮烟雾背景动画 */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(circle at 20% 30%, rgba(255, 140, 70, 0.1) 1.5%, transparent 2.5%),
+                              radial-gradient(circle at 80% 70%, rgba(255, 100, 40, 0.08) 1.2%, transparent 2%);
+            background-size: 65px 65px, 80px 80px;
+            pointer-events: none;
+            z-index: 0;
+            animation: slowDrift 60s linear infinite;
+        }
+
+        @keyframes slowDrift {
+            0% { background-position: 0 0, 0 0; }
+            100% { background-position: 130px 130px, 160px 80px; }
+        }
+
+        .app-wrapper {
+            max-width: 620px;
+            width: 100%;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 主玻璃卡片 */
+        .glass-card {
+            background: rgba(16, 22, 34, 0.72);
+            backdrop-filter: blur(16px);
+            border-radius: 2.5rem;
+            border: 1px solid rgba(255, 130, 70, 0.4);
+            box-shadow: 0 30px 50px -20px black, 0 0 0 0.5px rgba(255, 110, 50, 0.3);
+            padding: 1.6rem 1.5rem 2rem;
+            transition: transform 0.2s ease;
+        }
+
+        /* 头部 */
+        .brand {
+            text-align: center;
+            margin-bottom: 1.2rem;
+        }
+        .brand h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFDFB3, #FF9F5B);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand p {
+            font-size: 0.7rem;
+            color: #b9c3e0;
+            margin-top: 6px;
+            border-top: 1px dashed rgba(255, 150, 80, 0.5);
+            display: inline-block;
+            padding-top: 0.3rem;
+        }
+
+        /* 香烟艺术区（动态烟雾环绕） */
+        .cigarette-stage {
+            display: flex;
+            justify-content: center;
+            margin: 0.2rem 0 0.2rem;
+            position: relative;
+        }
+        .cigarette {
+            background: #FEF3E6;
+            width: 200px;
+            height: 76px;
+            border-radius: 40px;
+            position: relative;
+            box-shadow: 0 15px 25px -10px black;
+            transition: all 0.1s ease;
+            cursor: pointer;
+        }
+        .cigarette::before {
+            content: "";
+            position: absolute;
+            right: -12px;
+            top: 8px;
+            width: 32px;
+            height: 60px;
+            background: #DEA56C;
+            border-radius: 30px;
+            box-shadow: -2px 0 8px rgba(0,0,0,0.4);
+            border: 1px solid #b45f2b;
+        }
+        .cigarette::after {
+            content: "🚬";
+            position: absolute;
+            left: 20px;
+            top: 18px;
+            font-size: 2.4rem;
+            opacity: 0.9;
+        }
+        .glow-tip {
+            position: absolute;
+            left: -14px;
+            top: 29px;
+            width: 20px;
+            height: 20px;
+            background: #FF5412;
+            border-radius: 50%;
+            box-shadow: 0 0 12px #FF6E2E, 0 0 22px #FF4D00;
+            animation: burnPulse 0.9s infinite alternate;
+        }
+        @keyframes burnPulse {
+            0% { opacity: 0.7; transform: scale(0.9); box-shadow: 0 0 6px #FF6E2E; }
+            100% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 22px #FF9F4A; }
+        }
+        /* 动态烟圈漂浮 */
+        .smoke-ring-animation {
+            position: absolute;
+            top: -20px;
+            left: 30%;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,160,100,0.25), rgba(255,100,50,0) 70%);
+            filter: blur(8px);
+            animation: riseSmoke 5s infinite ease-out;
+            pointer-events: none;
+        }
+        @keyframes riseSmoke {
+            0% { transform: translateY(0) scale(0.5); opacity: 0.4; }
+            100% { transform: translateY(-55px) scale(1.6); opacity: 0; }
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 2rem;
+            padding: 1rem;
+            margin: 1rem 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .stat-card {
+            flex: 1;
+            text-align: center;
+            background: rgba(10, 14, 24, 0.65);
+            border-radius: 1.5rem;
+            padding: 0.6rem 0.2rem;
+            backdrop-filter: blur(4px);
+        }
+        .stat-number {
+            font-size: 1.9rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #FFD7A5, #FFA85C);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            line-height: 1.2;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #c0cbea;
+        }
+
+        .goal-bar {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 2rem;
+            padding: 0.6rem 1rem;
+            margin: 0.6rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .goal-label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #FFCD9E;
+        }
+        .goal-control {
+            display: flex;
+            gap: 8px;
+            background: #0e121f;
+            padding: 0.2rem 0.7rem;
+            border-radius: 3rem;
+            border: 1px solid #ffa05e60;
+        }
+        .goal-control input {
+            background: transparent;
+            border: none;
+            width: 65px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #FFB272;
+            outline: none;
+            text-align: center;
+        }
+        .goal-control button {
+            background: none;
+            border: none;
+            color: #FFBC84;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .history-section {
+            margin: 1rem 0;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .history-header h3 {
+            font-size: 0.9rem;
+            color: #F0C48E;
+        }
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 1.2rem;
+            padding: 0.3rem;
+        }
+        .history-item {
+            background: rgba(28, 34, 48, 0.7);
+            margin: 0.4rem 0;
+            padding: 0.6rem 0.9rem;
+            border-radius: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #FF8C42;
+            font-size: 0.8rem;
+        }
+        .history-time {
+            font-family: monospace;
+            color: #FFD8AE;
+        }
+        .history-type {
+            background: #2A211C;
+            padding: 2px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #FFB377;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 12px;
+            margin: 1rem 0 0.7rem;
+            flex-wrap: wrap;
+        }
+        .btn-primary {
+            background: linear-gradient(105deg, #E25E1E, #C23D00);
+            border: none;
+            flex: 2;
+            padding: 0.9rem 0;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 1rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 8px 18px #b0360080;
+            transition: 0.1s linear;
+        }
+        .btn-secondary {
+            background: rgba(40, 46, 66, 0.9);
+            border: 1px solid #FFA05E;
+            flex: 1;
+            padding: 0.9rem 0;
+            border-radius: 60px;
+            font-weight: 600;
+            color: #FFC894;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .btn-outline {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #FF8C5A;
+            padding: 0.6rem 0.8rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            color: #FFC28C;
+        }
+        .btn-primary:active, .btn-secondary:active { transform: scale(0.96); }
+
+        /* 自定义模态框（居中弹出） */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .modal-container {
+            background: rgba(20, 26, 40, 0.96);
+            backdrop-filter: blur(20px);
+            border-radius: 2rem;
+            width: 280px;
+            padding: 1.6rem 1.2rem;
+            text-align: center;
+            border: 1px solid rgba(255, 150, 80, 0.6);
+            box-shadow: 0 30px 40px rgba(0,0,0,0.4);
+            transform: scale(0.95);
+            transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .modal-container h3 {
+            font-size: 1.6rem;
+            margin-bottom: 0.5rem;
+            color: #FFC286;
+        }
+        .modal-container p {
+            color: #ddd0bc;
+            margin-bottom: 1.2rem;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .modal-btn {
+            padding: 0.5rem 1.4rem;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .modal-confirm {
+            background: #E25E1E;
+            color: white;
+        }
+        .modal-cancel {
+            background: #2a2f42;
+            color: #FFC994;
+        }
+
+        footer {
+            font-size: 0.6rem;
+            text-align: center;
+            margin-top: 1rem;
+            color: #7c85a3;
+        }
+        @media (max-width: 480px) {
+            .glass-card { padding: 1.2rem; }
+            .stat-number { font-size: 1.5rem; }
+            .cigarette { width: 170px; height: 66px; }
+        }
+        /* 浮动粒子特效 */
+        .smoke-particle {
+            position: fixed;
+            pointer-events: none;
+            background: radial-gradient(circle, #ffaa66cc, #ff663300);
+            border-radius: 50%;
+            filter: blur(6px);
+            animation: fadeRise 1s forwards;
+            z-index: 1000;
+        }
+        @keyframes fadeRise {
+            0% { transform: scale(0.3) translateY(0); opacity: 0.8; }
+            100% { transform: scale(1.8) translateY(-70px); opacity: 0; }
+        }
+        .float-number {
+            position: fixed;
+            font-weight: 800;
+            font-size: 1.6rem;
+            background: linear-gradient(145deg, #FFB97A, #FF5E22);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 0 6px #ff632a);
+            pointer-events: none;
+            z-index: 1001;
+            animation: floatUpText 0.9s forwards;
+        }
+        @keyframes floatUpText {
+            0% { transform: translateY(0) scale(0.6); opacity: 1; }
+            100% { transform: translateY(-70px) scale(1.3); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+    <div class="glass-card">
+        <div class="brand">
+            <h1>🚬 烟迹 · 灵犀</h1>
+            <p>整支 · 半支 · 真实记录</p>
+        </div>
+        <div class="cigarette-stage">
+            <div class="cigarette" id="cigaretteImg">
+                <div class="glow-tip"></div>
+                <div class="smoke-ring-animation"></div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-number" id="totalCountDisplay">0</div><div class="stat-label">累计(根)</div></div>
+            <div class="stat-card"><div class="stat-number" id="tarDisplay">0</div><div class="stat-label">焦油(mg)</div></div>
+            <div class="stat-card"><div class="stat-number" id="coDisplay">0</div><div class="stat-label">一氧化碳(mg)</div></div>
+            <div class="stat-card"><div class="stat-number" id="todayCount">0</div><div class="stat-label">今日(根)</div></div>
+        </div>
+
+        <div class="goal-bar">
+            <span class="goal-label">🎯 每日目标</span>
+            <div class="goal-control">
+                <input type="number" id="dailyGoalInput" value="15" step="1" min="0">
+                <button id="setGoalBtn">✓ 设定</button>
+            </div>
+            <span class="goal-label" id="progressHint">今日剩余 ∞</span>
+        </div>
+
+        <div class="history-section">
+            <div class="history-header">
+                <h3>📜 吸烟时间线</h3>
+                <button class="btn-outline" id="undoLastBtn">↩️ 撤销最后记录</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div style="text-align:center; color:#99a2c2; padding:1rem;">暂无吸烟记录</div>
+            </div>
+        </div>
+
+        <div class="button-row">
+            <button class="btn-primary" id="smokeFullBtn">🔥 吸一整支 🔥</button>
+            <button class="btn-secondary" id="smokeHalfBtn">🌓 吸半支</button>
+        </div>
+        <div class="button-row">
+            <button class="btn-secondary" id="resetAllBtn">🗑️ 重置全部</button>
+            <button class="btn-secondary" id="exportBtn">📤 导出备份</button>
+            <button class="btn-secondary" id="importBtn">📥 导入备份</button>
+            <input type="file" id="importFile" accept=".json" style="display: none;">
+        </div>
+        <footer>⚡ 自动保存 | 支持整支/半支 | 优雅弹窗确认</footer>
+    </div>
+</div>
+
+<script>
+    // 数据结构: 每条记录 { timestamp, value }  value: 1 (整支) 或 0.5 (半支)
+    let smokeRecords = [];   // 按时间顺序
+    let dailyGoal = 15;
+    const TAR_PER_UNIT = 9.8;    // 每整支焦油mg
+    const CO_PER_UNIT = 11.5;
+
+    // DOM 元素
+    const totalDisplay = document.getElementById('totalCountDisplay');
+    const tarDisplay = document.getElementById('tarDisplay');
+    const coDisplay = document.getElementById('coDisplay');
+    const todayCountSpan = document.getElementById('todayCount');
+    const progressHint = document.getElementById('progressHint');
+    const historyListDiv = document.getElementById('historyList');
+    const dailyGoalInput = document.getElementById('dailyGoalInput');
+    const setGoalBtn = document.getElementById('setGoalBtn');
+    const smokeFullBtn = document.getElementById('smokeFullBtn');
+    const smokeHalfBtn = document.getElementById('smokeHalfBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+    const undoLastBtn = document.getElementById('undoLastBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFile = document.getElementById('importFile');
+
+    // 辅助函数 - 计算累计总数
+    function getTotalCount() {
+        return smokeRecords.reduce((sum, r) => sum + r.value, 0);
+    }
+
+    // 今日累计 (基于日期)
+    function getTodayTotal() {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const todayEnd = todayStart + 86400000 - 1;
+        return smokeRecords.filter(r => {
+            const t = new Date(r.timestamp).getTime();
+            return t >= todayStart && t <= todayEnd;
+        }).reduce((sum, r) => sum + r.value, 0);
+    }
+
+    // 渲染UI (总数,焦油,今日,历史列表,目标剩余)
+    function refreshUI() {
+        const total = getTotalCount();
+        totalDisplay.innerText = total.toFixed(1);
+        const totalTar = (total * TAR_PER_UNIT).toFixed(1);
+        const totalCO = (total * CO_PER_UNIT).toFixed(1);
+        tarDisplay.innerText = totalTar;
+        coDisplay.innerText = totalCO;
+
+        const todaySmoked = getTodayTotal();
+        todayCountSpan.innerText = todaySmoked.toFixed(1);
+        const remain = Math.max(0, dailyGoal - todaySmoked);
+        progressHint.innerHTML = `今日 ${todaySmoked.toFixed(1)} / ${dailyGoal} 根 · 剩余 ${remain.toFixed(1)}`;
+
+        // 渲染历史 (倒序最新在上)
+        if (smokeRecords.length === 0) {
+            historyListDiv.innerHTML = '<div style="text-align:center; color:#99a2c2; padding:1rem;">✨ 暂无吸烟记录，点击吸烟按钮 ✨</div>';
+        } else {
+            const reversed = [...smokeRecords].reverse();
+            historyListDiv.innerHTML = reversed.map(rec => {
+                const date = new Date(rec.timestamp);
+                const timeStr = `${date.getMonth()+1}/${date.getDate()} ${date.getHours().toString().padStart(2,'0')}:${date.getMinutes().toString().padStart(2,'0')}`;
+                const typeLabel = rec.value === 1 ? '整支 🚬' : '半支 🌓';
+                return `<div class="history-item">
+                            <span class="history-time">${timeStr}</span>
+                            <span class="history-type">${typeLabel} +${rec.value}</span>
+                        </div>`;
+            }).join('');
+        }
+        saveToLocal();
+    }
+
+    // 保存至localStorage
+    function saveToLocal() {
+        const store = {
+            records: smokeRecords,
+            dailyGoal: dailyGoal,
+            version: "2.1"
+        };
+        localStorage.setItem('smoke_journal', JSON.stringify(store));
+    }
+
+    // 加载数据
+    function loadFromLocal() {
+        const raw = localStorage.getItem('smoke_journal');
+        if (!raw) {
+            smokeRecords = [];
+            dailyGoal = 15;
+            refreshUI();
+            return;
+        }
+        try {
+            const data = JSON.parse(raw);
+            if (data.records && Array.isArray(data.records)) {
+                smokeRecords = data.records;
+                dailyGoal = (data.dailyGoal !== undefined && !isNaN(data.dailyGoal)) ? data.dailyGoal : 15;
+            } else {
+                smokeRecords = [];
+                dailyGoal = 15;
+            }
+            dailyGoalInput.value = dailyGoal;
+            refreshUI();
+        } catch(e) {
+            smokeRecords = [];
+            dailyGoal = 15;
+            refreshUI();
+        }
+    }
+
+    // 自定义模态窗（中心弹出）
+    function showConfirmDialog({ title, message, onConfirm, onCancel }) {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        const modalDiv = document.createElement('div');
+        modalDiv.className = 'modal-container';
+        modalDiv.innerHTML = `
+            <h3>${title}</h3>
+            <p>${message}</p>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-confirm" id="modalConfirmBtn">确认</button>
+                <button class="modal-btn modal-cancel" id="modalCancelBtn">取消</button>
+            </div>
+        `;
+        overlay.appendChild(modalDiv);
+        document.body.appendChild(overlay);
+        // 入场动画
+        requestAnimationFrame(() => {
+            overlay.style.opacity = '1';
+            modalDiv.style.transform = 'scale(1)';
+        });
+        const cleanup = () => {
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.remove(), 200);
+        };
+        const confirmBtn = modalDiv.querySelector('#modalConfirmBtn');
+        const cancelBtn = modalDiv.querySelector('#modalCancelBtn');
+        const handleConfirm = () => {
+            cleanup();
+            if (onConfirm) onConfirm();
+        };
+        const handleCancel = () => {
+            cleanup();
+            if (onCancel) onCancel();
+        };
+        confirmBtn.addEventListener('click', handleConfirm);
+        cancelBtn.addEventListener('click', handleCancel);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) handleCancel();
+        });
+    }
+
+    // 添加吸烟记录（带动画+确认）
+    function addSmokeRecord(value, typeName) {
+        // 确认弹窗
+        showConfirmDialog({
+            title: `🚬 吸${typeName}`,
+            message: `确定要记录「${value === 1 ? '一整支' : '半支'}」香烟吗？\n健康第一，请理性记录。`,
+            onConfirm: () => {
+                // 执行增加
+                const newRecord = {
+                    timestamp: new Date().toISOString(),
+                    value: value
+                };
+                smokeRecords.push(newRecord);
+                refreshUI();
+                // 播放特效动画 (类似吸烟烟雾 + 浮动数字)
+                playSmokeEffect(value === 1 ? '+1' : '+0.5');
+                animateCigarette();
+                if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(40);
+                // 额外显示toast风格反馈
+                showMiniToast(`已记录${typeName}`, 1000);
+            },
+            onCancel: () => {
+                showMiniToast('已取消记录', 800);
+            }
+        });
+    }
+
+    // 撤销最后一条记录（也弹窗确认）
+    function undoLastRecord() {
+        if (smokeRecords.length === 0) {
+            showMiniToast('没有可撤销的记录', 1200);
+            return;
+        }
+        showConfirmDialog({
+            title: '↩️ 撤销记录',
+            message: `将要撤销「${smokeRecords[smokeRecords.length-1].value === 1 ? '一整支' : '半支'}」香烟记录，是否继续？`,
+            onConfirm: () => {
+                const removed = smokeRecords.pop();
+                refreshUI();
+                showMiniToast(`已撤销 ${removed.value === 1 ? '整支' : '半支'}`, 1000);
+                if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(20);
+            },
+            onCancel: () => {}
+        });
+    }
+
+    // 重置全部（二次确认弹窗）
+    function resetAllData() {
+        if (smokeRecords.length === 0 && getTotalCount() === 0) {
+            showMiniToast('数据已经是空的', 1000);
+            return;
+        }
+        showConfirmDialog({
+            title: '⚠️ 完全重置',
+            message: '此操作将清空所有吸烟记录，包括历史数据，且不可恢复。确定重置吗？',
+            onConfirm: () => {
+                smokeRecords = [];
+                refreshUI();
+                showMiniToast('所有吸烟记录已清空', 1200);
+            },
+            onCancel: () => {}
+        });
+    }
+
+    // 设置每日目标
+    function setDailyGoal() {
+        let newGoal = parseInt(dailyGoalInput.value, 10);
+        if (isNaN(newGoal) || newGoal < 0) newGoal = 0;
+        dailyGoal = newGoal;
+        dailyGoalInput.value = dailyGoal;
+        refreshUI();
+        showMiniToast(`每日目标已设为 ${dailyGoal} 根`, 1000);
+    }
+
+    // 导出备份
+    function exportBackup() {
+        const exportObj = {
+            records: smokeRecords,
+            dailyGoal: dailyGoal,
+            exportDate: new Date().toISOString()
+        };
+        const dataStr = JSON.stringify(exportObj, null, 2);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `smoking_backup_${new Date().toISOString().slice(0,19)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showMiniToast('📁 数据已导出', 1200);
+    }
+
+    // 导入备份
+    function importBackup(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported.records && Array.isArray(imported.records) && imported.dailyGoal !== undefined) {
+                    showConfirmDialog({
+                        title: '📥 导入数据',
+                        message: `即将覆盖当前所有记录（共${smokeRecords.length}条）和目标值。是否继续？`,
+                        onConfirm: () => {
+                            smokeRecords = imported.records;
+                            dailyGoal = imported.dailyGoal;
+                            dailyGoalInput.value = dailyGoal;
+                            refreshUI();
+                            showMiniToast('✅ 导入成功', 1300);
+                        },
+                        onCancel: () => {}
+                    });
+                } else {
+                    showMiniToast('文件格式无效', 1300);
+                }
+            } catch(err) {
+                showMiniToast('解析失败，请选择正确的json文件', 1500);
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    // 视觉效果: 烟雾粒子+浮动数字
+    function playSmokeEffect(text) {
+        // 获取香烟或按钮中心坐标
+        const cig = document.querySelector('.cigarette');
+        const rect = cig ? cig.getBoundingClientRect() : smokeFullBtn.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        // 漂浮数字
+        const floatDiv = document.createElement('div');
+        floatDiv.className = 'float-number';
+        floatDiv.innerText = text;
+        floatDiv.style.left = (centerX - 20) + 'px';
+        floatDiv.style.top = (centerY - 20) + 'px';
+        document.body.appendChild(floatDiv);
+        setTimeout(() => floatDiv.remove(), 900);
+        // 多个烟雾粒子
+        for (let i = 0; i < 12; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'smoke-particle';
+            const offX = (Math.random() - 0.5) * 50;
+            const offY = (Math.random() - 0.5) * 30 - 20;
+            particle.style.left = (centerX + offX) + 'px';
+            particle.style.top = (centerY + offY) + 'px';
+            particle.style.width = `${12 + Math.random() * 18}px`;
+            particle.style.height = particle.style.width;
+            document.body.appendChild(particle);
+            setTimeout(() => particle.remove(), 800);
+        }
+    }
+
+    function animateCigarette() {
+        const cig = document.querySelector('.cigarette');
+        if (cig) {
+            cig.style.transform = 'scale(0.96) rotate(0.5deg)';
+            setTimeout(() => cig.style.transform = '', 130);
+        }
+        const glow = document.querySelector('.glow-tip');
+        if (glow) {
+            glow.style.animation = 'none';
+            setTimeout(() => glow.style.animation = 'burnPulse 0.9s infinite alternate', 20);
+        }
+    }
+
+    function showMiniToast(msg, duration=1300) {
+        const toast = document.createElement('div');
+        toast.innerText = msg;
+        toast.style.position = 'fixed';
+        toast.style.bottom = '70px';
+        toast.style.left = '50%';
+        toast.style.transform = 'translateX(-50%)';
+        toast.style.background = '#1E1F2Cdd';
+        toast.style.backdropFilter = 'blur(20px)';
+        toast.style.color = '#FFD7AA';
+        toast.style.padding = '8px 20px';
+        toast.style.borderRadius = '50px';
+        toast.style.fontSize = '0.8rem';
+        toast.style.zIndex = '3000';
+        toast.style.border = '1px solid #ff9a60';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), duration);
+    }
+
+    // 事件绑定
+    smokeFullBtn.addEventListener('click', () => addSmokeRecord(1, '一整支'));
+    smokeHalfBtn.addEventListener('click', () => addSmokeRecord(0.5, '半支'));
+    undoLastBtn.addEventListener('click', undoLastRecord);
+    resetAllBtn.addEventListener('click', resetAllData);
+    setGoalBtn.addEventListener('click', setDailyGoal);
+    exportBtn.addEventListener('click', exportBackup);
+    importBtn.addEventListener('click', () => importFile.click());
+    importFile.addEventListener('change', (e) => {
+        if (e.target.files.length) importBackup(e.target.files[0]);
+        importFile.value = '';
+    });
+
+    // 初始化
+    loadFromLocal();
+</script>
+</body>
+</html>
